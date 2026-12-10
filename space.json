@@ -1,0 +1,8 @@
+{
+  "runtime": "static",
+  "platformVersion": 15,
+  "entry": "index.html",
+  "name": "Muse AI Agentic Map",
+  "slug": "muse-ai-agentic-map",
+  "managedCronJobs": []
+}

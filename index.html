@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Muse AI Agentic Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#04070f; --bg2:#070d1d; --panel:#0a1224; --panel2:#0d1730;
+    --line:#1c2c4d; --line-soft:#14223e;
+    --ink:#e8eefb; --ink-dim:#9db0d0; --ink-faint:#64769c;
+    --accent:#53d7ff; --accent-dim:#1d7ea6;
+    --chip:#0e1a33;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 600px at 70% -10%, #0b1e3d 0%, transparent 60%),
+      radial-gradient(900px 700px at -10% 110%, #081631 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    min-height:100vh;
+  }
+  a{color:var(--accent)}
+  .wrap{max-width:1440px;margin:0 auto;padding:20px 20px 28px}
+
+  /* ---------- header ---------- */
+  header.top{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:flex-end;justify-content:space-between}
+  .title-block h1{margin:0;font-size:clamp(26px,3.4vw,38px);font-weight:700;letter-spacing:-.01em;line-height:1.05}
+  .title-block h1 .thin{color:var(--accent)}
+  .subtitle{margin:6px 0 0;color:var(--ink-dim);font-size:15px}
+  .subtitle b{color:var(--ink);font-weight:600}
+  .badge{
+    display:inline-block;vertical-align:2px;margin-left:10px;padding:3px 9px;border:1px solid var(--accent-dim);
+    border-radius:999px;color:var(--accent);font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  }
+  .view-toggle{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+  .view-toggle button{
+    appearance:none;border:0;background:transparent;color:var(--ink-dim);font:inherit;font-size:14px;font-weight:600;
+    padding:10px 16px;cursor:pointer;
+  }
+  .view-toggle button[aria-pressed="true"]{background:var(--accent);color:#03222f}
+  .view-toggle button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+  .stats{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+  .stat{background:var(--chip);border:1px solid var(--line-soft);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--ink-dim)}
+  .stat b{color:var(--ink);font-family:"IBM Plex Mono",monospace;font-weight:600}
+
+  /* ---------- layout ---------- */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:16px;margin-top:16px;align-items:stretch}
+  @media (max-width:960px){ .layout{grid-template-columns:1fr} }
+
+  .globe-panel{
+    position:relative;background:linear-gradient(180deg,var(--bg2),#050a17);
+    border:1px solid var(--line);border-radius:16px;overflow:hidden;min-height:560px;
+  }
+  @media (max-width:960px){ .globe-panel{min-height:52vh} }
+  #globe{position:absolute;inset:0}
+  #globe canvas{display:block}
+  .globe-hint{
+    position:absolute;left:14px;bottom:12px;color:var(--ink-faint);font-size:12.5px;
+    background:rgba(4,8,18,.72);border:1px solid var(--line-soft);border-radius:8px;padding:6px 10px;pointer-events:none;
+  }
+  .globe-count{
+    position:absolute;right:14px;top:12px;color:var(--ink-dim);font-size:12.5px;font-family:"IBM Plex Mono",monospace;
+    background:rgba(4,8,18,.72);border:1px solid var(--line-soft);border-radius:8px;padding:6px 10px;pointer-events:none;
+  }
+  #tooltip{
+    position:absolute;z-index:5;pointer-events:none;display:none;max-width:240px;
+    background:rgba(6,12,26,.94);border:1px solid var(--line);border-radius:8px;padding:7px 10px;
+    font-size:13px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.5);
+  }
+  #tooltip .t-name{font-weight:600}
+  #tooltip .t-for{color:var(--ink-dim);font-size:12px}
+  #globe-error{
+    position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:var(--ink-dim);font-size:14px;
+  }
+
+  /* ---------- sidebar ---------- */
+  .side{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .card h2{margin:0 0 10px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);font-weight:600}
+  .search-row{display:flex;gap:8px}
+  #search{
+    flex:1;min-width:0;background:var(--bg2);border:1px solid var(--line);border-radius:10px;color:var(--ink);
+    font:inherit;font-size:15px;padding:11px 12px;
+  }
+  #search::placeholder{color:var(--ink-faint)}
+  #search:focus{outline:2px solid var(--accent-dim);border-color:var(--accent-dim)}
+  #clear-filter{
+    display:none;appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+    border-radius:10px;font:inherit;font-size:13px;padding:0 12px;cursor:pointer;white-space:nowrap;
+  }
+
+  .territories{display:flex;flex-direction:column;gap:2px;max-height:308px;overflow:auto;padding-right:2px}
+  .terr{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;appearance:none;border:1px solid transparent;
+    background:transparent;color:var(--ink);font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;cursor:pointer;
+  }
+  .terr:hover{background:var(--panel2)}
+  .terr[aria-pressed="true"]{background:var(--panel2);border-color:var(--line)}
+  .terr .dot{width:11px;height:11px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+  .terr .tname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .terr .tcount{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--ink-dim)}
+  .terr .veh{font-size:10.5px;font-family:"IBM Plex Mono",monospace;color:var(--ink-faint);border:1px solid var(--line-soft);border-radius:5px;padding:1px 5px}
+
+  /* detail */
+  #detail .d-cat{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;letter-spacing:.04em}
+  #detail .d-cat .dot{width:9px;height:9px;border-radius:50%;box-shadow:0 0 8px currentColor}
+  #detail .d-name{margin:8px 0 2px;font-size:21px;font-weight:700;line-height:1.15}
+  #detail .d-for{color:var(--ink-dim);font-size:14.5px;margin:0}
+  #detail .d-for b{color:var(--ink);font-weight:600}
+  #detail .d-url{margin:12px 0 0;font-family:"IBM Plex Mono",monospace;font-size:13.5px;word-break:break-all}
+  #detail .d-url a{text-decoration:none;border-bottom:1px dotted var(--accent-dim)}
+  #detail .d-url a:hover{border-bottom-style:solid}
+  #detail .d-note{margin:10px 0 0;font-size:12.5px;color:var(--ink-faint);line-height:1.45}
+  #detail .d-empty{color:var(--ink-dim);font-size:14.5px;line-height:1.5;margin:0}
+
+  /* places list */
+  .places{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:2px;padding-right:2px}
+  .place{
+    display:flex;gap:9px;align-items:baseline;width:100%;text-align:left;appearance:none;border:0;background:transparent;
+    color:var(--ink);font:inherit;padding:7px 10px;border-radius:9px;cursor:pointer;font-size:14px;
+  }
+  .place:hover{background:var(--panel2)}
+  .place[aria-current="true"]{background:var(--panel2);outline:1px solid var(--line)}
+  .place .dot{width:8px;height:8px;border-radius:50%;flex:none;position:relative;top:-1px;box-shadow:0 0 6px currentColor}
+  .place .p-name{font-weight:600;white-space:nowrap}
+  .place .p-for{color:var(--ink-faint);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .places-empty{color:var(--ink-faint);font-size:14px;padding:8px 10px}
+
+  /* ---------- directory (agent-style list view) ---------- */
+  #directory{display:none;margin-top:16px}
+  #directory.open{display:block}
+  .dir-group{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+  .dir-group h3{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:9px}
+  .dir-group h3 .dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 8px currentColor}
+  .dir-group .g-count{color:var(--ink-faint);font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:400}
+  .dir-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:2px 22px;margin-top:8px}
+  .dir-item{padding:8px 0;border-top:1px solid var(--line-soft);font-size:14px}
+  .dir-item .n{font-weight:600}
+  .dir-item .f{color:var(--ink-dim)}
+  .dir-item .u{font-family:"IBM Plex Mono",monospace;font-size:12.5px;word-break:break-all}
+  .dir-item .u a{text-decoration:none}
+  .dir-item .u a:hover{text-decoration:underline}
+
+  footer{margin-top:20px;color:var(--ink-faint);font-size:13px;line-height:1.6;border-top:1px solid var(--line-soft);padding-top:14px}
+  footer b{color:var(--ink-dim)}
+
+  /* ---------- Super Muse login ---------- */
+  .super-muse-auth{margin-top:18px}
+  .sm-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .sm-btn{
+    appearance:none;background:transparent;color:var(--ink);border:1px solid var(--line);
+    padding:10px 22px;border-radius:999px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;line-height:1;
+  }
+  .sm-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .sm-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .sm-panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:440px;position:relative;
+  }
+  .sm-panel h2{margin:0 28px 4px 0;font-size:20px;font-weight:700;letter-spacing:-.01em;text-transform:none;color:var(--ink)}
+  .sm-panel .sm-sub{margin:0 0 16px;color:var(--ink-dim);font-size:14px;line-height:1.45}
+  .sm-close{
+    position:absolute;top:12px;right:12px;width:32px;height:32px;display:grid;place-items:center;
+    background:transparent;border:1px solid var(--line-soft);border-radius:999px;color:var(--ink-dim);cursor:pointer;font-size:16px;line-height:1;
+  }
+  .sm-close:hover{color:var(--ink);border-color:var(--line)}
+  .sm-field{margin-bottom:12px}
+  .sm-field label{display:block;font-size:13px;font-weight:600;color:var(--ink-dim);margin-bottom:6px}
+  .sm-field input{
+    width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:10px;color:var(--ink);
+    font:inherit;font-size:15px;padding:11px 12px;
+  }
+  .sm-field input:focus{outline:2px solid var(--accent-dim);border-color:var(--accent-dim)}
+  .sm-checks{display:flex;flex-direction:column;gap:10px;margin:14px 0}
+  .sm-check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;color:var(--ink-dim);cursor:pointer}
+  .sm-check input{margin-top:2px;width:18px;height:18px;accent-color:var(--accent);flex:none;cursor:pointer}
+  .sm-check span{flex:1}
+  .sm-terms{margin:2px 0 4px 28px;font-size:13px;color:var(--ink-dim)}
+  .sm-terms summary{cursor:pointer;color:var(--accent);font-weight:600}
+  .sm-terms div{margin-top:8px;line-height:1.55;color:var(--ink-dim);border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px;background:var(--bg2)}
+  .sm-submit{
+    width:100%;appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink);
+    padding:12px 16px;border-radius:999px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;
+  }
+  .sm-submit:disabled{opacity:.42;cursor:not-allowed}
+  .sm-submit:not(:disabled):hover{border-color:var(--accent);color:var(--accent)}
+  .sm-switch{margin:12px 0 0;text-align:center;font-size:14px;color:var(--ink-dim)}
+  .sm-switch button{background:none;border:0;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
+  .sm-welcome{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;max-width:520px}
+  .sm-avatar{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#03222f;display:grid;place-items:center;font-weight:700;font-size:16px;flex:none}
+  .sm-welcome-text{flex:1;min-width:160px}
+  .sm-welcome-text strong{display:block;font-size:15px}
+  .sm-welcome-text span{font-size:13px;color:var(--ink-dim)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="title-block">
+      <h1>Muse AI <span class="thin">Agentic Map</span><span class="badge">Concept preview</span></h1>
+      <p class="subtitle"><b>Human view.</b> The Muse AI Bypass directory as a digital earth — every client in the directory is a place on the map, grouped into territories by what it&rsquo;s for. The map spreads as new clients are found.</p>
+    </div>
+    <div class="view-toggle" role="group" aria-label="Map view">
+      <button id="btn-globe" type="button" aria-pressed="true">3D map</button>
+      <button id="btn-list" type="button" aria-pressed="false">Directory list</button>
+    </div>
+  </header>
+
+  <!-- Super Muse login — buttons with no background, forms revealed on click -->
+  <div class="super-muse-auth" id="superMuseAuth" aria-label="Super Muse login">
+    <div class="sm-actions" id="smActions">
+      <button type="button" class="sm-btn" id="smShowLogin">Log in</button>
+      <button type="button" class="sm-btn" id="smShowSignup">Sign up</button>
+    </div>
+
+    <form class="sm-panel" id="smLoginPanel" hidden novalidate>
+      <button type="button" class="sm-close" id="smCloseLogin" aria-label="Close log in form">&times;</button>
+      <h2>Super Muse — Log in</h2>
+      <p class="sm-sub">Super Muse login form.</p>
+      <div class="sm-field">
+        <label for="smLoginEmail">Email</label>
+        <input id="smLoginEmail" type="email" autocomplete="email" required placeholder="you@example.com" />
+      </div>
+      <div class="sm-field">
+        <label for="smLoginPassword">Password</label>
+        <input id="smLoginPassword" type="password" autocomplete="current-password" required placeholder="Your password" />
+      </div>
+      <div class="sm-checks">
+        <label class="sm-check"><input type="checkbox" id="smLoginAge" /><span>I confirm I am 18 years or older</span></label>
+        <label class="sm-check"><input type="checkbox" id="smLoginTerms" /><span>I agree to the Terms and Conditions</span></label>
+        <details class="sm-terms">
+          <summary>Read Terms and Conditions</summary>
+          <div>By using Super Muse you agree to use the service responsibly and lawfully, keep your account credentials private, and not misuse the platform. You must be 18 years or older to create or use an account. Accounts may be suspended for abuse, fraud, or violation of these terms. This is a summary shown in this preview — the full terms provided at sign-up govern your account.</div>
+        </details>
+      </div>
+      <button type="submit" class="sm-submit" id="smLoginSubmit" disabled>Log in</button>
+      <p class="sm-switch">No account yet? <button type="button" id="smToSignup">Sign up</button></p>
+    </form>
+
+    <form class="sm-panel" id="smSignupPanel" hidden novalidate>
+      <button type="button" class="sm-close" id="smCloseSignup" aria-label="Close sign up form">&times;</button>
+      <h2>Super Muse — Sign up</h2>
+      <p class="sm-sub">Super Muse sign up form.</p>
+      <div class="sm-field">
+        <label for="smSignupName">Display name</label>
+        <input id="smSignupName" type="text" autocomplete="name" placeholder="Your name" />
+      </div>
+      <div class="sm-field">
+        <label for="smSignupEmail">Email</label>
+        <input id="smSignupEmail" type="email" autocomplete="email" required placeholder="you@example.com" />
+      </div>
+      <div class="sm-field">
+        <label for="smSignupPassword">Password</label>
+        <input id="smSignupPassword" type="password" autocomplete="new-password" required placeholder="Create a password" />
+      </div>
+      <div class="sm-checks">
+        <label class="sm-check"><input type="checkbox" id="smSignupAge" /><span>I confirm I am 18 years or older</span></label>
+        <label class="sm-check"><input type="checkbox" id="smSignupTerms" /><span>I agree to the Terms and Conditions</span></label>
+        <details class="sm-terms">
+          <summary>Read Terms and Conditions</summary>
+          <div>By using Super Muse you agree to use the service responsibly and lawfully, keep your account credentials private, and not misuse the platform. You must be 18 years or older to create or use an account. Accounts may be suspended for abuse, fraud, or violation of these terms. This is a summary shown in this preview — the full terms provided at sign-up govern your account.</div>
+        </details>
+      </div>
+      <button type="submit" class="sm-submit" id="smSignupSubmit" disabled>Create account</button>
+      <p class="sm-switch">Already have an account? <button type="button" id="smToLogin">Log in</button></p>
+    </form>
+
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="layout" id="globe-layout">
+    <section class="globe-panel" aria-label="3D map of clients">
+      <div id="globe"></div>
+      <div id="tooltip" role="status"></div>
+      <div class="globe-count" id="globe-count"></div>
+      <div class="globe-hint">Drag to rotate &middot; Scroll or pinch to zoom &middot; Click a glowing place for its client</div>
+      <div id="globe-error"><p>The 3D globe could not start in this browser.<br />Use the <b>Directory list</b> view above — it holds every place on the map.</p></div>
+    </section>
+
+    <aside class="side">
+      <div class="card">
+        <h2>Find a place</h2>
+        <div class="search-row">
+          <input id="search" type="search" placeholder="Search by client name or site&hellip;" aria-label="Search places by client name or site" />
+          <button id="clear-filter" type="button">Show all</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Territories — grouped by what it&rsquo;s for</h2>
+        <div class="territories" id="territories"></div>
+      </div>
+
+      <div class="card" id="detail" aria-live="polite">
+        <h2>Place</h2>
+        <div id="detail-body">
+          <p class="d-empty">Click any glowing place on the globe — or pick one from the list below — to see the client, the site it&rsquo;s for, and its address.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 id="places-heading">Places</h2>
+        <div class="places" id="places"></div>
+      </div>
+    </aside>
+  </div>
+
+  <section id="directory" aria-label="Full directory list"></section>
+
+  <footer>
+    <p><b>What this is:</b> the human view of the Muse AI Agentic Map — the Muse AI Bypass directory drawn as a world. Clients are the vehicles Muse agents take to reach a site&rsquo;s content directly — public APIs, RSS feeds, alternative frontends, and the bypass web clients (proxies, unblockers, paywall readers) that get past firewalls, ad walls, and geo-blocks. The agent view of this same map is the plain directory list: same places, no globe.</p>
+    <p><b>Sources:</b> client list refreshed Nov 7, 2026 (92 clients in 11 territories) and the Muse AI Bypass web-clients list, verified via search Nov 7, 2026 (36 clients in 4 bypass groups). Redlib, Invidious, and Piped appear in both lists and are plotted once, so the map holds 125 places for 128 listings. More places arrive as they are found.</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* Super Muse login — reveal forms, gate submit on 18+ + Terms */
+(function(){
+  var actions = document.getElementById("smActions");
+  var loginPanel = document.getElementById("smLoginPanel");
+  var signupPanel = document.getElementById("smSignupPanel");
+  if(!actions || !loginPanel || !signupPanel) return;
+  function showButtons(){ actions.hidden=false; loginPanel.hidden=true; signupPanel.hidden=true; }
+  function showLogin(){ actions.hidden=true; signupPanel.hidden=true; loginPanel.hidden=false; var e=document.getElementById("smLoginEmail"); if(e) e.focus(); }
+  function showSignup(){ actions.hidden=true; loginPanel.hidden=true; signupPanel.hidden=false; var e=document.getElementById("smSignupEmail"); if(e) e.focus(); }
+  document.getElementById("smShowLogin").addEventListener("click", showLogin);
+  document.getElementById("smShowSignup").addEventListener("click", showSignup);
+  document.getElementById("smCloseLogin").addEventListener("click", showButtons);
+  document.getElementById("smCloseSignup").addEventListener("click", showButtons);
+  document.getElementById("smToSignup").addEventListener("click", showSignup);
+  document.getElementById("smToLogin").addEventListener("click", showLogin);
+  function gate(ageId, termsId, btnId){
+    var age=document.getElementById(ageId), terms=document.getElementById(termsId), btn=document.getElementById(btnId);
+    function update(){ btn.disabled = !(age.checked && terms.checked); }
+    age.addEventListener("change", update); terms.addEventListener("change", update); update();
+  }
+  gate("smLoginAge","smLoginTerms","smLoginSubmit");
+  gate("smSignupAge","smSignupTerms","smSignupSubmit");
+  /* Static page: no backend in this artifact, so submit does not create a
+     session or claim authentication — it only validates the gated form
+     fields are present and returns to the buttons. Real Super Muse
+     authentication lives in the backend-login space. */
+  loginPanel.addEventListener("submit", function(e){
+    e.preventDefault();
+    var email=document.getElementById("smLoginEmail").value.trim();
+    var pw=document.getElementById("smLoginPassword").value;
+    if(!email || !pw) return;
+    loginPanel.reset(); document.getElementById("smLoginSubmit").disabled=true; showButtons();
+  });
+  signupPanel.addEventListener("submit", function(e){
+    e.preventDefault();
+    var email=document.getElementById("smSignupEmail").value.trim();
+    var pw=document.getElementById("smSignupPassword").value;
+    if(!email || !pw) return;
+    signupPanel.reset(); document.getElementById("smSignupSubmit").disabled=true; showButtons();
+  });
+})();
+</script>
+<script src="assets/three.min.js"></script>
+<script>
+"use strict";
+/* ================= data — the directory IS the map =================
+   [territory, name, for (site / purpose), url shown, href ("" = no link), note] */
+var CATS = [
+  {name:"Reddit & forums",            color:"#ff6b5e", lat:45,  lon:-110},
+  {name:"Social",                     color:"#4da3ff", lat:24,  lon:-78},
+  {name:"Video / music",              color:"#c77dff", lat:49,  lon:6},
+  {name:"Finance",                    color:"#ffd166", lat:37,  lon:-52},
+  {name:"News / search",              color:"#7ee0a3", lat:61,  lon:-22},
+  {name:"Shopping / travel",          color:"#ff9f68", lat:4,   lon:-62},
+  {name:"Developer / cloud",          color:"#5eead4", lat:21,  lon:80},
+  {name:"Government / courts / health",color:"#a3b8ff",lat:-14, lon:26},
+  {name:"Messaging / creator",        color:"#f9a8d4", lat:9,   lon:18},
+  {name:"Gaming / sports",            color:"#bef264", lat:36,  lon:138},
+  {name:"Jobs / housing / education", color:"#fca5a5", lat:-26, lon:134},
+  {name:"Bypass · Firewalls",         color:"#38bdf8", lat:1,   lon:163, veh:true},
+  {name:"Bypass · Ad-blockers + trackers", color:"#fb7185", lat:-35, lon:-70, veh:true},
+  {name:"Bypass · Geo-blocks + paywalls",  color:"#facc15", lat:64,  lon:92,  veh:true},
+  {name:"Bypass · General proxies / unblockers", color:"#34d399", lat:-6, lon:102, veh:true}
+];
+var DUP = "Listed in both the client list and the Bypass directory — plotted once.";
+var CLIENTS = [
+/* Reddit & forums (12) */
+[0,"Redlib","Reddit","redlib-1.privadency.com","https://redlib-1.privadency.com",DUP],
+[0,"Stack Exchange API","Stack Overflow","api.stackexchange.com","https://api.stackexchange.com",""],
+[0,"4chan JSON API","4chan","a.4cdn.org","https://a.4cdn.org",""],
+[0,"Hacker News API","Hacker News","hacker-news.firebaseio.com","https://hacker-news.firebaseio.com",""],
+[0,"Lemmy API","Lemmy","lemmy.world","https://lemmy.world",""],
+[0,"Discord Bot API","Discord","discord.com/developers","https://discord.com/developers",""],
+[0,"Desuarchive","4chan","desuarchive.org","https://desuarchive.org",""],
+[0,"Quetre","Quora","quetre.iket.me","https://quetre.iket.me",""],
+[0,"PieFed","forums","piefed.social","https://piefed.social",""],
+[0,"Discuit","forums","discuit.net","https://discuit.net",""],
+[0,"RedReader","Reddit","github.com/QuantumBadger/RedReader","https://github.com/QuantumBadger/RedReader",""],
+[0,"SafeReddit","Reddit","safereddit.com","https://safereddit.com",""],
+/* Social (12) */
+[1,"Bluesky Public API","Bluesky","public.api.bsky.app","https://public.api.bsky.app",""],
+[1,"Mastodon API + RSS","Mastodon","mastodon.social","https://mastodon.social",""],
+[1,"X Official API","X","developer.x.com","https://developer.x.com",""],
+[1,"FxTwitter","X","fxtwitter.com","https://fxtwitter.com",""],
+[1,"X oEmbed","X","publish.twitter.com/oembed","https://publish.twitter.com/oembed",""],
+[1,"Meta Graph API","Instagram / Facebook / Threads","graph.facebook.com","https://graph.facebook.com",""],
+[1,"Imginn","Instagram","imginn.com","https://imginn.com",""],
+[1,"Urlebird","TikTok","urlebird.com","https://urlebird.com",""],
+[1,"ReefAPI","Threads","reefapi.com","https://reefapi.com",""],
+[1,"Nitter","X","nitter.netbub.com","https://nitter.netbub.com",""],
+[1,"Pixelfed","Instagram alternative","pixelfed.org","https://pixelfed.org",""],
+[1,"Primal","Nostr","primal.net","https://primal.net",""],
+/* Video / music (12) */
+[2,"YouTube Data API","YouTube","developers.google.com/youtube/v3","https://developers.google.com/youtube/v3",""],
+[2,"YouTube oEmbed","YouTube","youtube.com/oembed","https://www.youtube.com/oembed",""],
+[2,"Invidious","YouTube","invidious.io","https://invidious.io",DUP],
+[2,"Piped","YouTube","piped.video","https://piped.video",DUP],
+[2,"yt-dlp","YouTube","github.com/yt-dlp/yt-dlp","https://github.com/yt-dlp/yt-dlp",""],
+[2,"Twitch Helix API","Twitch","dev.twitch.tv","https://dev.twitch.tv",""],
+[2,"Vimeo API","Vimeo","developer.vimeo.com","https://developer.vimeo.com",""],
+[2,"TMDB API","movies / TV metadata","themoviedb.org","https://www.themoviedb.org",""],
+[2,"Spotify Web API","Spotify","developer.spotify.com","https://developer.spotify.com",""],
+[2,"SoundCloud API","SoundCloud","developers.soundcloud.com","https://developers.soundcloud.com",""],
+[2,"Dailymotion Data API","Dailymotion","api.dailymotion.com","https://api.dailymotion.com",""],
+[2,"Grayjay","YouTube / Twitch / etc","grayjay.app","https://grayjay.app",""],
+/* Finance (7) */
+[3,"Plaid","banks","plaid.com","https://plaid.com",""],
+[3,"Schwab Trader API","Schwab","developer.schwab.com","https://developer.schwab.com",""],
+[3,"SnapTrade","brokerages","snaptrade.com","https://snaptrade.com",""],
+[3,"Robinhood Crypto API","Robinhood crypto","docs.robinhood.com","https://docs.robinhood.com",""],
+[3,"PayPal API","PayPal","developer.paypal.com","https://developer.paypal.com",""],
+[3,"Square API","Cash App merchant","developer.squareup.com","https://developer.squareup.com",""],
+[3,"Stripe API","Stripe","api.stripe.com","https://api.stripe.com",""],
+/* News / search (10) */
+[4,"NYT API","NYT","developer.nytimes.com","https://developer.nytimes.com",""],
+[4,"Guardian Open Platform","Guardian","open-platform.theguardian.com","https://open-platform.theguardian.com",""],
+[4,"Substack RSS","Substack","substack.com/feed","https://substack.com/feed",""],
+[4,"Google News RSS","Google News","news.google.com/rss","https://news.google.com/rss",""],
+[4,"Brave Search API","search","brave.com/search/api","https://brave.com/search/api",""],
+[4,"NewsAPI","news","newsapi.org","https://newsapi.org",""],
+[4,"GDELT","news data","gdeltproject.org","https://www.gdeltproject.org",""],
+[4,"Internet Archive","archives","web.archive.org","https://web.archive.org",""],
+[4,"BBC RSS","BBC","feeds.bbci.co.uk","https://feeds.bbci.co.uk",""],
+[4,"NPR RSS","NPR","npr.org","https://www.npr.org",""],
+/* Shopping / travel (5) */
+[5,"eBay API","eBay","developer.ebay.com","https://developer.ebay.com",""],
+[5,"Etsy API","Etsy","developer.etsy.com","https://developer.etsy.com",""],
+[5,"Shopify Storefront API","Shopify","shopify.dev","https://shopify.dev",""],
+[5,"Inside Airbnb","Airbnb data","insideairbnb.com","https://insideairbnb.com",""],
+[5,"Ticketmaster Discovery API","Ticketmaster","developer.ticketmaster.com","https://developer.ticketmaster.com",""],
+/* Developer / cloud (6) */
+[6,"GitHub API","GitHub","api.github.com","https://api.github.com",""],
+[6,"GitLab API","GitLab","gitlab.com/api/v4","https://gitlab.com/api/v4",""],
+[6,"npm registry","npm","registry.npmjs.org","https://registry.npmjs.org",""],
+[6,"Hugging Face API","Hugging Face","huggingface.co","https://huggingface.co",""],
+[6,"Ollama","local models","ollama.com","https://ollama.com",""],
+[6,"Cloudflare API","Cloudflare","developers.cloudflare.com","https://developers.cloudflare.com",""],
+/* Government / courts / health (8) */
+[7,"CourtListener","courts","courtlistener.com","https://www.courtlistener.com",""],
+[7,"govinfo","federal docs","govinfo.gov","https://www.govinfo.gov",""],
+[7,"Justia","dockets","dockets.justia.com","https://dockets.justia.com",""],
+[7,"IRS TEOS","nonprofits","irs.gov/charities-non-profits/tax-exempt-organization-search","https://www.irs.gov/charities-non-profits/tax-exempt-organization-search",""],
+[7,"ProPublica Nonprofit Explorer","nonprofits","projects.propublica.org/nonprofits","https://projects.propublica.org/nonprofits",""],
+[7,"openFDA","FDA","api.fda.gov","https://api.fda.gov",""],
+[7,"ClinicalTrials.gov API","trials","clinicaltrials.gov","https://clinicaltrials.gov",""],
+[7,"CMS open data","Medicare / Medicaid","data.cms.gov","https://data.cms.gov",""],
+/* Messaging / creator (7) */
+[8,"Telegram Bot API","Telegram","core.telegram.org/bots/api","https://core.telegram.org/bots/api",""],
+[8,"Slack API","Slack","api.slack.com","https://api.slack.com",""],
+[8,"Gmail API","Gmail","developers.google.com/gmail/api","https://developers.google.com/gmail/api",""],
+[8,"Patreon API","Patreon","docs.patreon.com","https://docs.patreon.com",""],
+[8,"DeviantArt API","DeviantArt","developers.deviantart.com","https://developers.deviantart.com",""],
+[8,"Gumroad API","Gumroad","api.gumroad.com","https://api.gumroad.com",""],
+[8,"Substack API","Substack","substack.com","https://substack.com",""],
+/* Gaming / sports (9) */
+[9,"Steam Web API","Steam","api.steampowered.com","https://api.steampowered.com",""],
+[9,"SteamDB","Steam","steamdb.info","https://steamdb.info",""],
+[9,"IGDB","games","api.igdb.com","https://api.igdb.com",""],
+[9,"The Odds API","sports odds","the-odds-api.com","https://the-odds-api.com",""],
+[9,"Polymarket Gamma API","Polymarket","gamma-api.polymarket.com","https://gamma-api.polymarket.com",""],
+[9,"Kalshi API","Kalshi","kalshi.com","https://kalshi.com",""],
+[9,"ESPN API","ESPN","site.api.espn.com","https://site.api.espn.com",""],
+[9,"IMDb Datasets","IMDb","datasets.imdbws.com","https://datasets.imdbws.com",""],
+[9,"OMDb API","IMDb / Rotten Tomatoes","omdbapi.com","https://www.omdbapi.com",""],
+/* Jobs / housing / education (4) */
+[10,"LinkedIn API","LinkedIn","developer.linkedin.com","https://developer.linkedin.com",""],
+[10,"Greenhouse API","jobs","boards-api.greenhouse.io","https://boards-api.greenhouse.io",""],
+[10,"USAJOBS API","federal jobs","developer.usajobs.gov","https://developer.usajobs.gov",""],
+[10,"Adzuna API","jobs","developer.adzuna.com","https://developer.adzuna.com",""],
+/* Bypass · Firewalls (12) */
+[11,"CroxyProxy","Web proxy — school/work firewalls, geo-blocks","https://www.croxyproxy.com","https://www.croxyproxy.com","Free / Premium. Closed-source."],
+[11,"ProxySite","Web proxy — school/work firewalls, geo-blocks","https://www.proxysite.com","https://www.proxysite.com","Free / Premium ~$11/mo. Closed-source."],
+[11,"BlockAway","Web proxy — school/work firewalls, geo-blocks","https://www.blockaway.net","https://www.blockaway.net","Free / Premium. Closed-source."],
+[11,"Proxyium","Web proxy — school/work firewalls, geo-blocks","https://www.proxyium.com","https://www.proxyium.com","Free. Closed-source."],
+[11,"KProxy","Web proxy + extension — school/library/work firewalls","https://www.kproxy.com","https://www.kproxy.com","Free / Pro from $5/mo. Closed-source."],
+[11,"4everproxy","Web proxy — regional/network blocks, video proxy","4everproxy.com","https://4everproxy.com","Free / Paid VPN. Closed-source."],
+[11,"Psiphon","VPN + SSH + HTTP proxy — government censorship / DPI","psiphon.ca","https://psiphon.ca","Free, open-source."],
+[11,"Lantern","Peer-to-peer circumvention — China/Iran/Russia","lantern.io","https://lantern.io","Free / Pro $4.99/mo. Open-source, Apache 2.0. Also at getlantern.org."],
+[11,"Outline","Self-hosted Shadowsocks — DPI / VPN-blocking firewalls","getoutline.org","https://getoutline.org","Free, open-source. VPS cost only."],
+[11,"Shadowsocks","Encrypted SOCKS5 proxy — Great Firewall / DPI","https://shadowsocks.org/","https://shadowsocks.org/","Free, open-source, MIT."],
+[11,"Tor Snowflake","Tor pluggable transport — disguises Tor as a WebRTC call","https://snowflake.torproject.org/","https://snowflake.torproject.org/","Free, open-source."],
+[11,"hide.me Proxy","Browser proxy — geo-blocks / ISP restrictions","hide.me","https://hide.me","Free / Paid VPN upgrade. Closed-source."],
+/* Bypass · Ad-blockers + trackers — new places only; Redlib, Invidious, Piped live in their territories above */
+[12,"uBlock Origin","Ads, trackers, anti-adblock scripts","https://github.com/gorhill/uBlock/","https://github.com/gorhill/uBlock/","Free, open-source, GPLv3. Full version best on Firefox."],
+[12,"AdGuard Extra","Anti-adblock detection, ad re-insertion","AdGuardExtra on GitHub","","Free, beta companion extension. The source list names the GitHub project without a full URL, so no link is shown."],
+[12,"Brave Shields","Built-in ads/trackers/fingerprinting block","https://brave.com/shields/","https://brave.com/shields/","Free browser, open-source, MPL-2.0."],
+[12,"SearXNG","Metasearch — strips search ads/tracking","https://github.com/searxng/searxng","https://github.com/searxng/searxng","Free, open-source, AGPL-3.0."],
+[12,"NextDNS","DNS-level ads/trackers/malware block","https://nextdns.io","https://nextdns.io","Free up to 300,000 queries/mo, Pro $19.90/yr."],
+[12,"Bypass Paywalls Clean","Paywalls + ad-block walls on news sites","https://github.com/sponnusa/bypass-paywalls-firefox-clean","https://github.com/sponnusa/bypass-paywalls-firefox-clean","Free, open-source, MIT. Manual install only. Also listed among the geo-block / paywall vehicles."],
+[12,"Blockify","Ad-block detection bypass on streaming (YouTube, Hulu, Twitch, Spotify web)","https://getblockify.com/","https://getblockify.com/","Free extension."],
+/* Bypass · Geo-blocks + paywalls (5) */
+[13,"Skip the Paywall","Metered/freemium paywall reader","https://www.skipthepaywall.com/about","https://www.skipthepaywall.com/about","Free."],
+[13,"WallHop","Paywall bypass — 12ft.io successor","wallhop.io","https://wallhop.io","Free."],
+[13,"RemovePaywall","Paywall via archived copies","removepaywall.com","https://removepaywall.com","Free web / paid Chrome extension."],
+[13,"Archive.today","Paywall / censorship / geo-blocks via snapshots","archive.ph","https://archive.ph","Free. Also at archive.is."],
+[13,"Oxylabs Web Unblocker","Geo-blocks + CAPTCHA / anti-bot, residential IPs","https://oxylabs.io/blog/introducing-web-unblocker","https://oxylabs.io/blog/introducing-web-unblocker","Paid from ~$5.64/GB, 7-day trial."],
+/* Bypass · General proxies / unblockers (9) */
+[14,"Ultraviolet","Service-worker web proxy — school/work filters","https://github.com/titaniumnetwork-dev/Ultraviolet","https://github.com/titaniumnetwork-dev/Ultraviolet","Free, open-source."],
+[14,"Scramjet","Service-worker + WASM proxy — censorship / CAPTCHA sites","https://github.com/MercuryWorkshop/scramjet","https://github.com/MercuryWorkshop/scramjet","Free, open-source, AGPL-3.0."],
+[14,"Rammerhead","Browser-in-a-browser proxy","https://github.com/binary-person/rammerhead","https://github.com/binary-person/rammerhead","Free, open-source."],
+[14,"Holy Unblocker LTS","Self-hostable proxy bundling Scramjet + Ultraviolet + Rammerhead","https://github.com/QuiteAFancyEmerald/Holy-Unblocker","https://github.com/QuiteAFancyEmerald/Holy-Unblocker","Free, open-source."],
+[14,"Interstellar","Web-proxy frontend — GoGuardian/Securly/Lightspeed","https://github.com/UseInterstellar/Interstellar","https://github.com/UseInterstellar/Interstellar","Free, open-source, AGPL-3.0."],
+[14,"Nebula","Web-proxy frontend — K-12 filters","https://github.com/NebulaServices/Nebula","https://github.com/NebulaServices/Nebula","Free, open-source, AGPL-3.0."],
+[14,"Doge Unblocker v4/v5","Web-proxy frontend — school filters","https://github.com/DogeNetwork/v4","https://github.com/DogeNetwork/v4","Free, open-source, AGPL-3.0."],
+[14,"Utopia Unblocker","Self-hostable proxy — GoGuardian screen-view bypass","https://github.com/UtopiaUnblocker/Utopia","https://github.com/UtopiaUnblocker/Utopia","Free, open-source, AGPL-3.0."],
+[14,"Womginx","nginx + JS-rewriting proxy","https://github.com/binary-person/womginx","https://github.com/binary-person/womginx","Free, open-source, AGPL-3.0."]
+];
+
+/* counts per territory */
+var catCount = CATS.map(function(_,i){ return CLIENTS.filter(function(c){return c[0]===i;}).length; });
+
+/* ---------- deterministic placement ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+var rng = mulberry32(20261107);
+var catSeen = {};
+CLIENTS.forEach(function(c){
+  var cat = CATS[c[0]];
+  catSeen[c[0]] = (catSeen[c[0]]||0)+1;
+  var k = catSeen[c[0]];
+  var golden = 2.39996; /* golden angle spread inside the territory */
+  var dist = 3.2 + 9.5*Math.sqrt((k-0.5)/Math.max(catCount[c[0]],1)) * (0.75+rng()*0.4);
+  var ang = k*golden + rng()*0.7;
+  var lat = cat.lat + Math.sin(ang)*dist;
+  var lon = cat.lon + Math.cos(ang)*dist*1.25;
+  lat = Math.max(-72, Math.min(76, lat));
+  lon = ((lon+540)%360)-180;
+  c.push(lat, lon); /* c[6], c[7] */
+});
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(m){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m];});}
+
+/* ---------- state ---------- */
+var activeCat = -1;      /* -1 = all territories */
+var query = "";
+var selected = -1;       /* index into CLIENTS */
+
+function matches(i){
+  var c = CLIENTS[i];
+  if(activeCat>=0 && c[0]!==activeCat) return false;
+  if(query){
+    var q = query.toLowerCase();
+    return (c[1]+" "+c[2]+" "+c[3]).toLowerCase().indexOf(q)>=0;
+  }
+  return true;
+}
+
+/* ---------- stats ---------- */
+document.getElementById("stats").innerHTML =
+  '<span class="stat"><b>'+CLIENTS.length+'</b> places on the map</span>'+
+  '<span class="stat"><b>'+CATS.length+'</b> territories</span>'+
+  '<span class="stat"><b>92</b> clients &middot; 11 territories</span>'+
+  '<span class="stat"><b>36</b> bypass vehicles &middot; 4 groups</span>'+
+  '<span class="stat"><b>3</b> in both lists, plotted once</span>';
+
+/* ---------- territories sidebar ---------- */
+var terrEl = document.getElementById("territories");
+CATS.forEach(function(cat,i){
+  var b = document.createElement("button");
+  b.type="button"; b.className="terr"; b.setAttribute("aria-pressed","false"); b.dataset.cat=i;
+  b.innerHTML = '<span class="dot" style="background:'+cat.color+';color:'+cat.color+'"></span>'+
+    '<span class="tname">'+esc(cat.name)+'</span>'+
+    (cat.veh?'<span class="veh">BYPASS</span>':'')+
+    '<span class="tcount">'+catCount[i]+'</span>';
+  b.addEventListener("click",function(){
+    activeCat = (activeCat===i) ? -1 : i;
+    refreshFilters();
+  });
+  terrEl.appendChild(b);
+});
+
+/* ---------- places list ---------- */
+var placesEl = document.getElementById("places");
+var placesHeading = document.getElementById("places-heading");
+function renderPlaces(){
+  var html = "", n = 0;
+  CLIENTS.forEach(function(c,i){
+    if(!matches(i)) return;
+    n++;
+    var cat = CATS[c[0]];
+    html += '<button type="button" class="place" data-i="'+i+'" aria-current="'+(i===selected)+'">'+
+      '<span class="dot" style="background:'+cat.color+';color:'+cat.color+'"></span>'+
+      '<span class="p-name">'+esc(c[1])+'</span>'+
+      '<span class="p-for">for '+esc(c[2])+'</span></button>';
+  });
+  placesEl.innerHTML = html || '<div class="places-empty">No places match. Clear the search or pick another territory.</div>';
+  placesHeading.textContent = "Places — "+n+" of "+CLIENTS.length;
+  Array.prototype.forEach.call(placesEl.querySelectorAll(".place"),function(btn){
+    btn.addEventListener("click",function(){ selectClient(parseInt(btn.dataset.i,10), true); });
+  });
+}
+
+/* ---------- detail card ---------- */
+var detailBody = document.getElementById("detail-body");
+function renderDetail(){
+  if(selected<0){
+    detailBody.innerHTML = '<p class="d-empty">Click any glowing place on the globe — or pick one from the list — to see the client, the site it&rsquo;s for, and its address.</p>';
+    return;
+  }
+  var c = CLIENTS[selected], cat = CATS[c[0]];
+  var urlHtml = c[4]
+    ? '<a href="'+esc(c[4])+'" target="_blank" rel="noopener noreferrer">'+esc(c[3])+'</a>'
+    : esc(c[3]);
+  detailBody.innerHTML =
+    '<span class="d-cat" style="color:'+cat.color+'"><span class="dot" style="background:'+cat.color+';color:'+cat.color+'"></span>'+esc(cat.name)+(cat.veh?' · bypass vehicle':'')+'</span>'+
+    '<div class="d-name">'+esc(c[1])+'</div>'+
+    '<p class="d-for">For: <b>'+esc(c[2])+'</b></p>'+
+    '<p class="d-url">'+urlHtml+'</p>'+
+    (c[5] ? '<p class="d-note">'+esc(c[5])+'</p>' : '');
+}
+
+/* ---------- directory list view ---------- */
+var dirEl = document.getElementById("directory");
+(function buildDirectory(){
+  var html = "";
+  CATS.forEach(function(cat,ci){
+    html += '<div class="dir-group"><h3><span class="dot" style="background:'+cat.color+';color:'+cat.color+'"></span>'+esc(cat.name)+
+      ' <span class="g-count">'+catCount[ci]+' places</span></h3><div class="dir-grid">';
+    CLIENTS.forEach(function(c){
+      if(c[0]!==ci) return;
+      var u = c[4] ? '<a href="'+esc(c[4])+'" target="_blank" rel="noopener noreferrer">'+esc(c[3])+'</a>' : esc(c[3]);
+      html += '<div class="dir-item"><span class="n">'+esc(c[1])+'</span> <span class="f">— for '+esc(c[2])+'</span><br /><span class="u">'+u+'</span></div>';
+    });
+    html += '</div></div>';
+  });
+  dirEl.innerHTML = html;
+})();
+
+/* ---------- view toggle ---------- */
+var globeLayout = document.getElementById("globe-layout");
+var btnGlobe = document.getElementById("btn-globe");
+var btnList = document.getElementById("btn-list");
+function setView(list){
+  btnGlobe.setAttribute("aria-pressed", String(!list));
+  btnList.setAttribute("aria-pressed", String(list));
+  globeLayout.style.display = list ? "none" : "";
+  dirEl.classList.toggle("open", list);
+  if(!list && window.__resizeGlobe) window.__resizeGlobe();
+}
+btnGlobe.addEventListener("click",function(){ setView(false); });
+btnList.addEventListener("click",function(){ setView(true); });
+
+/* ---------- search + filter ---------- */
+var searchEl = document.getElementById("search");
+var clearBtn = document.getElementById("clear-filter");
+searchEl.addEventListener("input",function(){ query = searchEl.value.trim(); refreshFilters(); });
+clearBtn.addEventListener("click",function(){
+  activeCat = -1; query = ""; searchEl.value = ""; refreshFilters();
+});
+function refreshFilters(){
+  Array.prototype.forEach.call(terrEl.querySelectorAll(".terr"),function(b){
+    b.setAttribute("aria-pressed", String(parseInt(b.dataset.cat,10)===activeCat));
+  });
+  clearBtn.style.display = (activeCat>=0 || query) ? "" : "none";
+  renderPlaces();
+  if(window.__applyPinFilter) window.__applyPinFilter();
+}
+
+/* ---------- selection ---------- */
+function selectClient(i, spin){
+  selected = i;
+  renderDetail();
+  renderPlaces();
+  if(window.__focusPin) window.__focusPin(i, spin);
+}
+
+renderPlaces();
+renderDetail();
+</script>
+<script>
+"use strict";
+/* ================= 3D digital earth ================= */
+(function(){
+  var container = document.getElementById("globe");
+  var tooltip = document.getElementById("tooltip");
+  var countEl = document.getElementById("globe-count");
+  if(!window.THREE){ document.getElementById("globe-error").style.display="grid"; return; }
+
+  var R = 5;
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var renderer;
+  try{
+    renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  }catch(e){
+    document.getElementById("globe-error").style.display="grid"; return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  container.appendChild(renderer.domElement);
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+  camera.position.set(0, 1.6, 15.5);
+
+  var world = new THREE.Group();
+  scene.add(world);
+  var globe = new THREE.Group();
+  world.add(globe);
+
+  /* --- ocean sphere with painted texture (deep navy + faint glow patches) --- */
+  function oceanTexture(){
+    var cv = document.createElement("canvas"); cv.width=1024; cv.height=512;
+    var g = cv.getContext("2d");
+    var grad = g.createLinearGradient(0,0,0,512);
+    grad.addColorStop(0,"#071228"); grad.addColorStop(0.5,"#040a1a"); grad.addColorStop(1,"#071228");
+    g.fillStyle = grad; g.fillRect(0,0,1024,512);
+    for(var i=0;i<260;i++){
+      var x=Math.random()*1024, y=Math.random()*512, r=20+Math.random()*90;
+      var rg = g.createRadialGradient(x,y,0,x,y,r);
+      rg.addColorStop(0,"rgba(38,84,150,0.07)"); rg.addColorStop(1,"rgba(38,84,150,0)");
+      g.fillStyle = rg; g.beginPath(); g.arc(x,y,r,0,7); g.fill();
+    }
+    var tx = new THREE.CanvasTexture(cv);
+    if(THREE.SRGBColorSpace) tx.colorSpace = THREE.SRGBColorSpace;
+    return tx;
+  }
+  var ocean = new THREE.Mesh(
+    new THREE.SphereGeometry(R, 72, 48),
+    new THREE.MeshBasicMaterial({map: oceanTexture()})
+  );
+  globe.add(ocean);
+
+  /* --- latitude / longitude grid --- */
+  var gridMat = new THREE.LineBasicMaterial({color:0x2e5f9e, transparent:true, opacity:0.34});
+  var gridPts = [];
+  var la, lo, a, b;
+  for(la=-75; la<=75; la+=15){
+    var phi = la*Math.PI/180, r2 = R*Math.cos(phi), y = R*Math.sin(phi);
+    for(lo=0; lo<360; lo+=6){
+      a = lo*Math.PI/180; b = (lo+6)*Math.PI/180;
+      gridPts.push(r2*Math.cos(a), y, r2*Math.sin(a), r2*Math.cos(b), y, r2*Math.sin(b));
+    }
+  }
+  for(lo=0; lo<360; lo+=15){
+    var lam = lo*Math.PI/180;
+    for(la=-90; la<90; la+=6){
+      a = la*Math.PI/180; b = (la+6)*Math.PI/180;
+      gridPts.push(R*Math.cos(a)*Math.cos(lam), R*Math.sin(a), R*Math.cos(a)*Math.sin(lam),
+                   R*Math.cos(b)*Math.cos(lam), R*Math.sin(b), R*Math.cos(b)*Math.sin(lam));
+    }
+  }
+  var gridGeo = new THREE.BufferGeometry();
+  gridGeo.setAttribute("position", new THREE.Float32BufferAttribute(gridPts,3));
+  globe.add(new THREE.LineSegments(gridGeo, gridMat));
+
+  /* --- dotted landmasses (stylized continents, dot-matrix style) --- */
+  function landNoise(lat, lon){
+    var x = lon*Math.PI/180, y = lat*Math.PI/180;
+    return Math.sin(x*2.1+1.3)*Math.cos(y*3.0-0.6)
+         + 0.65*Math.sin(x*4.7-2.0)*Math.sin(y*5.3+1.1)
+         + 0.4*Math.sin(x*9.0+0.7)*Math.cos(y*8.0+2.2);
+  }
+  function softDot(){
+    var cv=document.createElement("canvas"); cv.width=cv.height=64;
+    var g=cv.getContext("2d");
+    var rg=g.createRadialGradient(32,32,0,32,32,32);
+    rg.addColorStop(0,"rgba(255,255,255,1)"); rg.addColorStop(0.4,"rgba(255,255,255,.85)"); rg.addColorStop(1,"rgba(255,255,255,0)");
+    g.fillStyle=rg; g.fillRect(0,0,64,64);
+    return new THREE.CanvasTexture(cv);
+  }
+  var dotTex = softDot();
+  var landPts = [];
+  var N = 5200, ga = Math.PI*(3-Math.sqrt(5));
+  for(var i=0;i<N;i++){
+    var yy = 1 - (i/(N-1))*2, rr = Math.sqrt(Math.max(0,1-yy*yy)), th = ga*i;
+    var px = Math.cos(th)*rr, pz = Math.sin(th)*rr;
+    var latd = Math.asin(yy)*180/Math.PI, lond = Math.atan2(pz,px)*180/Math.PI;
+    if(landNoise(latd,lond) > 0.40) landPts.push(px*(R+0.015), yy*(R+0.015), pz*(R+0.015));
+  }
+  var landGeo = new THREE.BufferGeometry();
+  landGeo.setAttribute("position", new THREE.Float32BufferAttribute(landPts,3));
+  var land = new THREE.Points(landGeo, new THREE.PointsMaterial({
+    color:0x4d9ede, size:0.105, map:dotTex, transparent:true, opacity:0.95,
+    depthWrite:false, sizeAttenuation:true
+  }));
+  globe.add(land);
+
+  /* --- atmosphere glow + starfield --- */
+  var atmo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: (function(){
+      var cv=document.createElement("canvas"); cv.width=cv.height=256;
+      var g=cv.getContext("2d");
+      var rg=g.createRadialGradient(128,128,86,128,128,128);
+      rg.addColorStop(0,"rgba(64,140,255,0)"); rg.addColorStop(0.78,"rgba(64,140,255,0.08)");
+      rg.addColorStop(0.94,"rgba(83,215,255,0.20)"); rg.addColorStop(1,"rgba(83,215,255,0)");
+      g.fillStyle=rg; g.fillRect(0,0,256,256);
+      return new THREE.CanvasTexture(cv);
+    })(),
+    transparent:true, depthWrite:false
+  }));
+  atmo.scale.set(13.4,13.4,1);
+  scene.add(atmo);
+
+  var starPts = [];
+  for(var s=0;s<700;s++){
+    var v = new THREE.Vector3().randomDirection().multiplyScalar(26+Math.random()*22);
+    starPts.push(v.x, v.y, v.z);
+  }
+  var starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute("position", new THREE.Float32BufferAttribute(starPts,3));
+  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({
+    color:0x8fb6e8, size:0.14, map:dotTex, transparent:true, opacity:0.75, depthWrite:false
+  })));
+
+  /* --- pins: one glowing place per client --- */
+  function latLon(lat, lon, r){
+    var phi = (90-lat)*Math.PI/180, theta = (lon+180)*Math.PI/180;
+    return new THREE.Vector3(
+      -r*Math.sin(phi)*Math.cos(theta),
+       r*Math.cos(phi),
+       r*Math.sin(phi)*Math.sin(theta)
+    );
+  }
+  var pinGroup = new THREE.Group();
+  globe.add(pinGroup);
+  var pinGeo = new THREE.SphereGeometry(0.085, 14, 12);
+  var pins = [];
+  CLIENTS.forEach(function(c, i){
+    var cat = CATS[c[0]];
+    var col = new THREE.Color(cat.color);
+    var pos = latLon(c[6], c[7], R+0.06);
+    var mat = new THREE.MeshBasicMaterial({color: col});
+    var m = new THREE.Mesh(pinGeo, mat);
+    m.position.copy(pos);
+    m.userData.index = i;
+    var glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: dotTex, color: col, transparent:true, opacity:0.5, depthWrite:false
+    }));
+    glow.scale.set(0.4,0.4,1);
+    m.add(glow);
+    /* stem up from the surface */
+    var out = pos.clone().normalize();
+    var stemGeo = new THREE.BufferGeometry().setFromPoints([
+      pos.clone().multiplyScalar((R+0.02)/(R+0.06)),
+      pos.clone().add(out.clone().multiplyScalar(0.16))
+    ]);
+    var stem = new THREE.Line(stemGeo, new THREE.LineBasicMaterial({color: col, transparent:true, opacity:0.65}));
+    pinGroup.add(stem);
+    pinGroup.add(m);
+    pins.push({mesh:m, glow:glow, stem:stem, base:0.4, index:i});
+  });
+
+  var ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.17, 0.21, 40),
+    new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.95, side:THREE.DoubleSide, depthWrite:false})
+  );
+  ring.visible = false;
+  globe.add(ring);
+
+  /* --- interaction: drag rotate, wheel/pinch zoom, raycast clicks --- */
+  var rotX = 0.32, rotY = -0.7, tgtX = 0.32, tgtY = -0.7;
+  var dist = 15.5, tgtDist = 15.5, fitDist = 15.5, userZoomed = false;
+  var dragging = false, moved = 0, lastX = 0, lastY = 0, lastInteract = 0, hover = -1;
+  var ray = new THREE.Raycaster();
+  var ptr = new THREE.Vector2();
+  var pinchD = 0;
+
+  var el = renderer.domElement;
+  el.style.touchAction = "none";
+  el.style.cursor = "grab";
+
+  function ptrNDC(e){
+    var r = el.getBoundingClientRect();
+    ptr.x = ((e.clientX-r.left)/r.width)*2-1;
+    ptr.y = -((e.clientY-r.top)/r.height)*2+1;
+    return r;
+  }
+  function pick(e){
+    ptrNDC(e);
+    ray.setFromCamera(ptr, camera);
+    var vis = [];
+    pins.forEach(function(p){ if(p.mesh.visible) vis.push(p.mesh); });
+    var hits = ray.intersectObjects(vis, false);
+    return hits.length ? hits[0].object.userData.index : -1;
+  }
+  el.addEventListener("pointerdown", function(e){
+    dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY;
+    el.setPointerCapture(e.pointerId);
+    el.style.cursor = "grabbing";
+  });
+  el.addEventListener("pointermove", function(e){
+    if(dragging){
+      var dx = e.clientX-lastX, dy = e.clientY-lastY;
+      moved += Math.abs(dx)+Math.abs(dy);
+      tgtY += dx*0.0052; tgtX += dy*0.0052;
+      tgtX = Math.max(-1.15, Math.min(1.15, tgtX));
+      lastX = e.clientX; lastY = e.clientY;
+      lastInteract = performance.now();
+      tooltip.style.display = "none";
+    }else{
+      var i = pick(e);
+      hover = i;
+      el.style.cursor = i>=0 ? "pointer" : "grab";
+      if(i>=0){
+        var c = CLIENTS[i], r = el.getBoundingClientRect();
+        tooltip.innerHTML = '<span class="t-name">'+c[1].replace(/</g,"&lt;")+'</span><br /><span class="t-for">for '+c[2].replace(/</g,"&lt;")+' · '+CATS[c[0]].name.replace(/</g,"&lt;")+'</span>';
+        tooltip.style.display = "block";
+        var tx = e.clientX-r.left+14, ty = e.clientY-r.top+14;
+        tx = Math.min(tx, r.width-200); ty = Math.min(ty, r.height-70);
+        tooltip.style.left = tx+"px"; tooltip.style.top = ty+"px";
+      }else{
+        tooltip.style.display = "none";
+      }
+    }
+  });
+  function endDrag(e){
+    if(!dragging) return;
+    dragging = false;
+    el.style.cursor = "grab";
+    lastInteract = performance.now();
+    if(moved < 6){
+      var i = pick(e);
+      if(i>=0) selectClient(i, false);
+    }
+  }
+  el.addEventListener("pointerup", endDrag);
+  el.addEventListener("pointercancel", function(){ dragging=false; });
+  el.addEventListener("pointerleave", function(){ tooltip.style.display="none"; hover=-1; });
+  el.addEventListener("wheel", function(e){
+    e.preventDefault();
+    userZoomed = true;
+    tgtDist = Math.max(fitDist*0.55, Math.min(fitDist*1.5, tgtDist + e.deltaY*0.014));
+    lastInteract = performance.now();
+  }, {passive:false});
+  el.addEventListener("touchmove", function(e){
+    if(e.touches.length===2){
+      var d = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+      if(pinchD){ userZoomed = true; tgtDist = Math.max(fitDist*0.55, Math.min(fitDist*1.5, tgtDist + (pinchD-d)*0.02)); }
+      pinchD = d;
+    }
+  }, {passive:true});
+  el.addEventListener("touchend", function(){ pinchD = 0; });
+
+  /* --- hooks used by the sidebar --- */
+  window.__applyPinFilter = function(){
+    var n = 0;
+    pins.forEach(function(p){
+      var show = matches(p.index);
+      p.mesh.visible = show; p.stem.visible = show;
+      if(show) n++;
+    });
+    countEl.textContent = n+" / "+CLIENTS.length+" places shown";
+  };
+  window.__focusPin = function(i, spin){
+    var p = pins[i];
+    if(!p) return;
+    var pos = p.mesh.position;
+    tgtY = Math.atan2(-pos.x, pos.z);
+    /* unwrap so the globe turns the short way */
+    while(tgtY - rotY > Math.PI) tgtY -= Math.PI*2;
+    while(rotY - tgtY > Math.PI) tgtY += Math.PI*2;
+    var latR = Math.asin(pos.y/(R+0.06));
+    tgtX = Math.max(-1.15, Math.min(1.15, latR*0.85 + 0.06));
+    tgtDist = Math.min(tgtDist, fitDist*0.88); userZoomed = true;
+    lastInteract = performance.now();
+    ring.position.copy(pos.clone().multiplyScalar(1.012));
+    ring.lookAt(pos.clone().multiplyScalar(2));
+    ring.visible = true;
+  };
+  window.__resizeGlobe = function(){ resize(); };
+
+  function resize(){
+    var w = container.clientWidth, h = container.clientHeight;
+    if(!w || !h) return;
+    renderer.setSize(w, h);
+    camera.aspect = w/h;
+    camera.updateProjectionMatrix();
+    /* distance that fits the whole globe in both dimensions, with margin */
+    var halfFov = Math.tan(camera.fov*Math.PI/360);
+    fitDist = Math.max(R/(halfFov*camera.aspect), R/halfFov) * 1.14;
+    if(!userZoomed){ dist = fitDist; tgtDist = fitDist; }
+    else if(tgtDist < fitDist*0.62){ tgtDist = fitDist*0.62; }
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  window.__applyPinFilter();
+
+  /* --- render loop --- */
+  var clock = new THREE.Clock();
+  function animate(){
+    requestAnimationFrame(animate);
+    try{
+      var t = clock.getElapsedTime();
+      if(!reduced && !dragging && selected<0 && performance.now()-lastInteract > 3500){
+        tgtY += 0.0016;
+      }
+      rotY += (tgtY-rotY)*0.085;
+      rotX += (tgtX-rotX)*0.085;
+      dist += (tgtDist-dist)*0.09;
+      globe.rotation.y = rotY;
+      globe.rotation.x = rotX;
+      camera.position.z = dist;
+      camera.lookAt(0,0,0);
+      var pulse = reduced ? 1 : 1 + Math.sin(t*2.6)*0.14;
+      pins.forEach(function(p){
+        var s = p.base;
+        if(p.index===selected) s = p.base*1.9*pulse;
+        else if(p.index===hover) s = p.base*1.45;
+        p.glow.scale.set(s,s,1);
+        p.mesh.material.color.set(CATS[CLIENTS[p.index][0]].color);
+        if(p.index===selected) p.mesh.material.color.lerp(new THREE.Color(0xffffff), 0.35);
+      });
+      if(ring.visible && selected>=0){
+        var rp = pins[selected].mesh.position;
+        ring.position.copy(rp.clone().multiplyScalar(1.012));
+        ring.lookAt(rp.clone().multiplyScalar(2));
+        var rs = reduced ? 1.15 : 1.15 + Math.sin(t*3.2)*0.16;
+        ring.scale.set(rs,rs,1);
+      } else if(selected<0){ ring.visible = false; }
+      renderer.render(scene, camera);
+    }catch(err){ /* keep the loop alive */ }
+  }
+  animate();
+})();
+</script>
+</body>
+</html>
