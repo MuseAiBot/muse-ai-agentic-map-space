@@ -1,5 +1,7 @@
 # Muse AI Agentic Map
 
+![muse-ai-agentic-map-space](assets/hero.svg)
+
 Backup snapshot of the Muse space **Muse AI Agentic Map** (slug `muse-ai-agentic-map`), saved Dec 10 2026 in case the space is lost.
 
 This is a backup snapshot, not the live space. The live space remains in Muse under slug `muse-ai-agentic-map`.
