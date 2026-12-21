@@ -1,3 +1,5 @@
+> Status: BACKUP SNAPSHOT, saved Dec 10, 2026 unless README says otherwise. Not live canonical.
+
 # Muse AI Agentic Map
 
 ![muse-ai-agentic-map-space](assets/hero.svg)
